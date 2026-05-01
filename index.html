@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>شات عربي مباشر</title>
+
+<style>
+body {
+  margin:0;
+  font-family: Arial;
+  background:#0b1220;
+  color:white;
+}
+
+header {
+  background:#111a2e;
+  padding:10px;
+  text-align:center;
+  font-size:20px;
+}
+
+#chat {
+  height:300px;
+  overflow:auto;
+  padding:10px;
+  background:#0f1b33;
+}
+
+.msg {
+  background:#1c2a4a;
+  margin:5px;
+  padding:8px;
+  border-radius:8px;
+}
+
+.admin { color: gold; }
+.user { color: lightblue; }
+
+#input {
+  display:flex;
+}
+
+input {
+  flex:1;
+  padding:10px;
+}
+
+button {
+  padding:10px;
+  background:#00c3ff;
+  border:none;
+}
+
+#login {
+  text-align:center;
+  margin-top:50px;
+}
+</style>
+
+</head>
+
+<body>
+
+<header>💬 شات عربي مباشر</header>
+
+<div id="login">
+  <h2>تسجيل دخول</h2>
+  <input id="email" placeholder="الايميل"><br><br>
+  <input id="password" type="password" placeholder="كلمة المرور"><br><br>
+  <button onclick="register()">تسجيل</button>
+  <button onclick="login()">دخول</button>
+</div>
+
+<div id="app" style="display:none;">
+  
+  <select id="room" onchange="loadMessages()">
+    <option value="general">روم عامة</option>
+    <option value="aqsa">روم بيت المقدس</option>
+    <option value="free">روم الحرة</option>
+  </select>
+
+  <div id="chat"></div>
+
+  <div id="input">
+    <input id="msg" placeholder="اكتب رسالة">
+    <button onclick="send()">إرسال</button>
+  </div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCVSgbDENSgJlZOULUwLk-_OcRi3EQkETI",
+  authDomain: "chat-arabi-5646a.firebaseapp.com",
+  databaseURL: "https://chat-arabi-5646a-default-rtdb.firebaseio.com",
+  projectId: "chat-arabi-5646a",
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const auth = getAuth(app);
+
+// 👑 الأدمن الوحيد
+const ADMIN_EMAIL = "jumach074@gmail.com";
+
+let currentUser = null;
+
+// تسجيل
+window.register = () => {
+  createUserWithEmailAndPassword(auth, email.value, password.value)
+  .then(()=> alert("تم التسجيل"))
+  .catch(e=> alert(e.message));
+};
+
+// دخول
+window.login = () => {
+  signInWithEmailAndPassword(auth, email.value, password.value)
+  .then(res=>{
+    currentUser = res.user;
+    login.style.display="none";
+    appDiv.style.display="block";
+    loadMessages();
+  })
+  .catch(e=> alert(e.message));
+};
+
+// إرسال
+window.send = () => {
+  let room = document.getElementById("room").value;
+  let text = msg.value;
+
+  if(text.length < 1) return;
+
+  push(ref(db, "rooms/"+room), {
+    text,
+    user: currentUser.email,
+    role: currentUser.email === ADMIN_EMAIL ? "admin" : "user",
+    time: Date.now()
+  });
+
+  msg.value="";
+};
+
+// تحميل الرسائل
+function loadMessages(){
+  let room = document.getElementById("room").value;
+  const chat = document.getElementById("chat");
+
+  onValue(ref(db, "rooms/"+room), snapshot => {
+    chat.innerHTML="";
+    snapshot.forEach(child=>{
+      let data = child.val();
+
+      let div = document.createElement("div");
+      div.className="msg";
+
+      if(data.role==="admin"){
+        div.innerHTML = `<b class="admin">👑 ${data.user}</b><br>${data.text}`;
+      } else {
+        div.innerHTML = `<b class="user">${data.user}</b><br>${data.text}`;
+      }
+
+      chat.appendChild(div);
+    });
+
+    chat.scrollTop = chat.scrollHeight;
+  });
+}
+
+</script>
+
+</body>
+</html>
